@@ -263,10 +263,19 @@ function statusOf(rec){
   return attn;
 }
 
+function tsVal(ts){
+  if(!ts)return 0;
+  var t=Date.parse(ts);
+  if(!isNaN(t))return t;
+  var m=String(ts).match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[ T](\d{1,2}):?(\d{2})?:?(\d{2})?)?/);
+  if(m)return new Date(+m[3],+m[2]-1,+m[1],+(m[4]||0),+(m[5]||0),+(m[6]||0)).getTime();
+  return 0;
+}
+
 function latestRec(){
   if(!DATA.length)return null;
-  var last=DATA[0];
-  DATA.forEach(function(r){if(r.timestamp>last.timestamp)last=r});
+  var last=DATA[0],lt=tsVal(last.timestamp);
+  DATA.forEach(function(r){var t=tsVal(r.timestamp);if(t>lt){last=r;lt=t}});
   return last;
 }
 
@@ -292,9 +301,10 @@ function render(){
   document.getElementById('stOk').textContent=okCount;
   document.getElementById('stAttn').textContent=attnCount;
   document.getElementById('stRead').textContent=readCount;
-  renderReadings(latestRec());
+  renderReadings();
   if(sortCol!=='sl'){
     filtered.sort(function(a,b){
+      if(sortCol==='timestamp'){var d=tsVal(a.timestamp)-tsVal(b.timestamp);return sortAsc?d:-d}
       var av=a[sortCol]||'',bv=b[sortCol]||'';
       return sortAsc?av.localeCompare(bv):bv.localeCompare(av);
     });
@@ -339,12 +349,17 @@ function renderChart(filtered){
   el.innerHTML=html;
 }
 
-function renderReadings(rec){
+function renderReadings(){
   var el=document.getElementById('readGrid');
-  if(!rec){el.innerHTML='<div class="chart-empty">No records yet.</div>';return}
+  if(!DATA.length){el.innerHTML='<div class="chart-empty">No records yet.</div>';return}
+  var sorted=DATA.slice().sort(function(a,b){return tsVal(b.timestamp)-tsVal(a.timestamp)});
   var html='';
   READING_FIELDS.forEach(function(k){
-    var raw=rec.items[k]?rec.items[k].raw:'-';
+    var raw='-';
+    for(var i=0;i<sorted.length;i++){
+      var v=sorted[i].items[k]?String(sorted[i].items[k].raw||'').trim():'';
+      if(v!==''){raw=v;break}
+    }
     html+='<div class="read-card"><div class="rc-label">'+esc(k)+'</div><div class="rc-val">'+esc(raw)+'</div></div>';
   });
   el.innerHTML=html;
