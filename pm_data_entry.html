@@ -381,6 +381,8 @@ machines:["Circuit Breaker"],
 items:[["entry.244900343","Clean machine and working area",1],["entry.1963922428","Check electrical wiring and terminals",1],["entry.1177228922","Inspect sensors and limit switches",1],["entry.1860221846","Check pneumatic system and air leakage",1],["entry.62707074","Inspect motors, gearboxes, belts and chains",1],["entry.38047930","Check punch, die and other tooling condition",1],["entry.2085991075","Lubricate moving parts and bearings",1],["entry.1744870409","Check alignment and product positioning",1],["entry.598359569","Inspect safety guards and interlock system",1],["entry.1062790219","Test emergency stop function",1],["entry.1754650555","Check PLC/HMI operation and alarms",1],["entry.1829090516","Inspect inkjet nozzle and print quality",1],["entry.329081201","Check screen printing quality and alignment",1],["entry.1954850817","Inspect HV/test cables and grounding",1],["entry.1817551424","Check testing accuracy and calibration status",1],["entry.901289954","Tighten loose bolts and connections",1],["entry.1680035038","Perform trial run and verify machine operation",1]]
 }
 };
+var PM_RELAY_URL='https://script.google.com/macros/s/AKfycby7wGk5P4JMPBGAkU2nAg87tY9VoFk_mcN6tTByXKZglMkvGp0CfT9eNLRocI5OPnwO/exec';
+var PM_RELAY_SECTIONS={'LED - Automatic Packing':1,'LED - Semi Automatic Assembly':1,'LED - Assembly Conveyor':1,'LED - Crimping':1,'LED - Manual Aging':1,'LED - Laser Printer':1,'LED - Automatic Assembly':1};
 var sec=new URLSearchParams(location.search).get('section')||'';
 var CFG=CONFIGS[sec];
 if(!CFG){document.getElementById('secBadge').textContent=sec||'Unknown';alert('No data entry config for: '+(sec||'(none)'));throw new Error('no config for '+sec);}
@@ -490,6 +492,35 @@ document.getElementById('submitBtn').addEventListener('click',function(){
   if(res.firstMissing){
     errMsg.textContent='Please select OK or Not OK for: '+res.firstMissing;
     errMsg.style.display='block';return;
+  }
+  if(PM_RELAY_SECTIONS[sec] && PM_RELAY_URL){
+    var dec=document.createElement('textarea');
+    var answers={};
+    ITEMS.forEach(function(it){
+      if(!Object.prototype.hasOwnProperty.call(res.payload,it[0])) return;
+      dec.innerHTML=it[1];
+      answers[dec.value]=res.payload[it[0]];
+    });
+    var mname=(mach.value==='__other__')?document.getElementById('fOtherMachine').value.trim():mach.value;
+    var rbody=JSON.stringify({section:sec, date:document.getElementById('fDate').value, machine:mname, answers:answers});
+    fetch(PM_RELAY_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:rbody})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if(j && j.status==='ok'){
+          succMsg.style.display='block';
+          resetForm();
+          setTimeout(function(){succMsg.style.display='none'},5000);
+          window.scrollTo(0,0);
+        } else {
+          errMsg.textContent='Could not save: '+((j&&j.message)||'unknown error');
+          errMsg.style.display='block';
+        }
+      })
+      .catch(function(){
+        errMsg.textContent='Network error. Please try again.';
+        errMsg.style.display='block';
+      });
+    return;
   }
   var body=Object.keys(res.payload).map(function(k){
     return encodeURIComponent(k)+'='+encodeURIComponent(res.payload[k]);
