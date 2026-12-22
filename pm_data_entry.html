@@ -493,7 +493,7 @@ document.getElementById('submitBtn').addEventListener('click',function(){
     errMsg.textContent='Please select OK or Not OK for: '+res.firstMissing;
     errMsg.style.display='block';return;
   }
-  if(PM_RELAY_SECTIONS[sec] && PM_RELAY_URL){
+  if(PM_RELAY_URL){
     var dec=document.createElement('textarea');
     var answers={};
     ITEMS.forEach(function(it){
